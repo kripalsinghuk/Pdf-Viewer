@@ -38,6 +38,18 @@ dependencies:
   pdfx: ^2.9.2
   page_flip: ^0.2.5+1
 
+  # display PDF
+  flutter_pdfview: ^1.0.4
+
+  path: ^1.7.0
+  path_provider: ^2.1.5
+
+  # download PDF
+  http: ^1.6.0
+
+  # # load from Firebase
+  # firebase_core: ^4.2.1
+  # firebase_storage: ^13.0.4
 dev_dependencies:
   flutter_test:
     sdk: flutter
