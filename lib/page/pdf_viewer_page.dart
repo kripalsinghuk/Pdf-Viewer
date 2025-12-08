@@ -243,51 +243,90 @@ class _PDFViewerPageState extends State<PDFViewerPage>
               ]
             : null,
       ),
-      body: GestureDetector(
-  behavior: HitTestBehavior.translucent,
-  onHorizontalDragStart: (details) {
-    if (_isAnimating) return;
-    _onHorizontalDragStart(details);
-  },
-  onHorizontalDragUpdate: (details) {
-    if (_isAnimating) return;
-    _onHorizontalDragUpdate(details, context);
-  },
-  onHorizontalDragEnd: (details) {
-    if (_isAnimating) return;
-    _onHorizontalDragEnd(details);
-  },
-  child: Stack(
-    children: [
-      RepaintBoundary(
-        key: _pdfKey,
-        child: IgnorePointer(
-          ignoring: _isSwipeActive || _isAnimating,   // ❗ Only block PDF when swiping
-          child: PDFView(
-            filePath: widget.file.path,
-            enableSwipe: false,   // Keep custom swipe
-            swipeHorizontal: true,
-          ),
-        ),
-      ),
-
-      if ((_isAnimating || _isSwipeActive) && _capturedImage != null)
-        Positioned.fill(
-          child: IgnorePointer(
-            child: CustomPaint(
-              painter: PageFlipPainter(
-                progress: _isSwipeActive ? _swipeProgress : _animation.value,
-                image: _capturedImage!,
-                isRightSwipe: _isRightSwipe,
-                backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body:
+       GestureDetector(
+        onHorizontalDragStart: _onHorizontalDragStart,
+        onHorizontalDragUpdate: (details) =>
+            _onHorizontalDragUpdate(details, context),
+        onHorizontalDragEnd: _onHorizontalDragEnd,
+        child: Stack(
+          children: [
+            // Main PDF View
+            RepaintBoundary(
+              key: _pdfKey,
+              child: AbsorbPointer(
+                absorbing: _isSwipeActive || _isAnimating,
+                child: PDFView(
+                  filePath: widget.file.path,
+                  enableSwipe: false, // We handle swipes manually now
+                  swipeHorizontal: true,
+                  autoSpacing: true,
+                  pageSnap: true,
+                  pageFling: false,
+                  nightMode: false,
+                  onRender: (pageCount) {
+                    setState(() {
+                      pages = pageCount ?? 0;
+                      isReady = true;
+                    });
+                  },
+                  onViewCreated: (controller) {
+                    pdfController = controller;
+                    _controller.complete(controller);
+                  },
+                  onPageChanged: (page, _) {
+                    // Only update if not animating or swiping
+                    if (!_isAnimating && !_isSwipeActive && page != null) {
+                      setState(() => indexPage = page);
+                    }
+                  },
+                  onError: (error) {
+                    setState(() => errorMessage = error.toString());
+                  },
+                  onPageError: (page, error) {
+                    setState(() => errorMessage = '$page: ${error.toString()}');
+                  },
+                ),
               ),
             ),
-          ),
-        ),
-    ],
-  ),
-)
 
+            // Page flip animation overlay (for both button and swipe gestures)
+            if ((_isAnimating || _isSwipeActive) && _capturedImage != null)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: PageFlipPainter(
+                      progress: _isSwipeActive
+                          ? _swipeProgress
+                          : _animation.value,
+                      image: _capturedImage!,
+                      isRightSwipe: _isRightSwipe,
+                      backgroundColor: Theme.of(
+                        context,
+                      ).scaffoldBackgroundColor,
+                    ),
+                  ),
+                ),
+              ),
+
+            // Loading indicator
+            if (!isReady) const Center(child: CircularProgressIndicator()),
+
+            // Error display
+            if (errorMessage.isNotEmpty)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Text(
+                    errorMessage,
+                    style: const TextStyle(color: Colors.red),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
