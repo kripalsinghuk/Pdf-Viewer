@@ -46,6 +46,7 @@ dependencies:
 
   # download PDF
   http: ^1.6.0
+  syncfusion_flutter_pdfviewer: ^31.1.19
 
   # # load from Firebase
   # firebase_core: ^4.2.1
